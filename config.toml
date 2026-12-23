@@ -1,0 +1,20 @@
+# Parameters of the ingestion, the checks and the report.
+# The parameters of the models (bands, periods, tolerances of the tests) are in dbt/dbt_project.yml.
+
+[source]
+base_url = "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets"
+consolidated = "eco2mix-national-cons-def"   # consolidated, then definitive data
+realtime = "eco2mix-national-tr"             # real-time data, replaced after one or two months
+monthly_balance = "equilibre-national-mensuel-prod-conso-brute"  # published by RTE, used as a check
+yearly_peak = "pic-annuel-conso-brute"                           # published by RTE, used as a check
+first_day = 2012-01-01                       # nothing is published before this day
+timeout_seconds = 60
+max_retries = 5
+backoff_seconds = 2.0                        # waits 0, 4, 8, 16, 32 seconds between the attempts
+
+[ingestion]
+chunk_days = 31                              # one request covers at most this many days
+lookback_days = 3                            # the daily run reloads these earlier days as well
+
+[warehouse]
+path = "data/warehouse/energy.duckdb"

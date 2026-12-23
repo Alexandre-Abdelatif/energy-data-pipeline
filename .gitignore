@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+data/warehouse/
+dbt/target/
+dbt/logs/
+dbt/.user.yml
+logs/
+airflow_home/

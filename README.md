@@ -5,7 +5,7 @@
 **Question.** France exports a lot of electricity. When does it still import, why, and what should a
 company that buys its electricity watch?
 
-This project loads every day the data that RTE, the French grid operator, publishes under the name
+This project is built to load, day by day, the data that RTE, the French grid operator, publishes under the name
 eco2mix: consumption, production by source and exchanges with the neighbours, every 15 or 30 minutes.
 Python loads it into a DuckDB file, dbt cleans, models and tests it, and an Airflow DAG describes
 the daily run. The figures below cover 1 January 2012 to 22 December 2026.
@@ -134,7 +134,7 @@ under the MIT licence.
 
 ## Résumé en français
 
-Ce projet charge chaque jour les données électriques publiées par RTE (eco2mix) dans une base DuckDB.
+Ce projet est conçu pour charger, jour après jour, les données électriques de RTE (eco2mix) dans une base DuckDB.
 dbt les nettoie, les modélise et les teste ; un DAG Airflow décrit l'exécution quotidienne.
 Les corrections tardives de RTE et les jours de 23 et 25 heures sont traités et testés.
 Depuis 2024, la France n'importe que 1,9 % du temps, contre 66 % en 2022.

@@ -1,0 +1,112 @@
+version: 2
+
+models:
+  - name: stg_batches
+    description: One row per version of a day, with a short name and a rank for its nature.
+    columns:
+      - name: batch_id
+        description: Number of the version, always increasing.
+        data_tests: [unique, not_null]
+      - name: dataset
+        description: Identifier of the dataset on the portal.
+      - name: local_date
+        description: Day in French local time.
+        data_tests: [not_null]
+      - name: nature
+        description: realtime, consolidated or definitive.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [realtime, consolidated, definitive]
+      - name: nature_rank
+        description: 1 for realtime, 2 for consolidated, 3 for definitive.
+      - name: loaded_at
+        description: Time of the load, UTC.
+
+  - name: stg_eco2mix
+    description: >
+      Rows of every version, typed, renamed, and placed at the right UTC time on the two days of
+      the year when the clock changes.
+    columns:
+      - name: batch_id
+        description: Version the row belongs to.
+        data_tests: [not_null]
+      - name: quarter_start_utc
+        description: Start of the quarter of an hour, UTC, after correction.
+        data_tests: [not_null]
+      - name: published_local
+        description: French local time printed by the source.
+      - name: local_date
+        description: Day in French local time.
+      - name: consumption_mw
+        description: >
+          Consumption in mainland France without Corsica. Empty at :15 and :45 in consolidated data.
+        data_tests:
+          - between: {arguments: {min_value: 20000, max_value: 110000}}
+      - name: nuclear_mw
+        description: Nuclear production.
+        data_tests:
+          - between: {arguments: {min_value: 0, max_value: 65000}}
+      - name: solar_mw
+        description: Solar production.
+        data_tests:
+          - between: {arguments: {min_value: -100, max_value: 40000}}
+      - name: net_import_mw
+        description: Physical exchanges with all neighbours. Positive when France imports.
+        data_tests:
+          - between: {arguments: {min_value: -25000, max_value: 20000}}
+      - name: forecast_day_ahead_mw
+        description: Consumption forecast made the day before by RTE. Published every 15 minutes.
+      - name: gas_mw
+        description: Production from gas.
+      - name: coal_mw
+        description: Production from coal.
+      - name: oil_mw
+        description: Production from oil.
+      - name: hydro_mw
+        description: Hydro production, pumped storage included.
+      - name: pumping_mw
+        description: Electricity used by pumped-storage plants, zero or negative.
+      - name: wind_mw
+        description: Wind production, on land and at sea.
+      - name: bioenergy_mw
+        description: Production from waste, biomass and biogas.
+      - name: trade_great_britain_mw
+        description: Commercial exchanges with Great Britain, positive when France imports.
+      - name: trade_spain_mw
+        description: Commercial exchanges with Spain, positive when France imports.
+      - name: trade_italy_mw
+        description: Commercial exchanges with Italy, positive when France imports.
+      - name: trade_switzerland_mw
+        description: Commercial exchanges with Switzerland, positive when France imports.
+      - name: trade_germany_belgium_mw
+        description: Commercial exchanges with Germany and Belgium, positive when France imports.
+      - name: co2_g_per_kwh
+        description: Estimated emissions of the production in France, in grams per kWh.
+
+  - name: stg_rte_monthly_balance
+    description: Monthly totals published by RTE, with imports counted as positive.
+    columns:
+      - name: month_start
+        description: First day of the month.
+        data_tests: [unique, not_null]
+      - name: production_gwh
+        description: Total production.
+      - name: pumping_gwh
+        description: Electricity used by pumped-storage plants, negative.
+      - name: net_import_gwh
+        description: Physical exchanges, positive when France imports.
+      - name: consumption_gwh
+        description: Gross consumption.
+
+  - name: stg_rte_yearly_peak
+    description: Highest gross consumption of each year, published by RTE.
+    columns:
+      - name: year
+        description: Calendar year.
+        data_tests: [unique, not_null]
+      - name: peak_date
+        description: Day of the peak.
+      - name: peak_mw
+        description: Level of the peak.

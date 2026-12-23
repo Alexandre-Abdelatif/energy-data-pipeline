@@ -1,0 +1,36 @@
+name: energy
+version: "1.0.0"
+config-version: 2
+profile: energy
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: target
+clean-targets: ["target", "logs"]
+
+flags:
+  send_anonymous_usage_stats: false
+
+# Parameters of the models and of the data tests.
+vars:
+  band_width_gw: 5                    # width of the bands of remaining demand
+  tight_from_gw: 15                   # above this remaining demand, the system is called tight
+  max_balance_gap_mw: 1000            # supply minus consumption, in one half-hour
+  max_balance_gap_realtime_mw: 5000   # same, for real-time data
+  max_exchange_gap_gwh: 40            # our monthly exchanges against those published by RTE
+  max_exchange_gap_before_2021_gwh: 110
+  max_consumption_gap_pct: 1.5        # same for consumption (RTE includes Corsica, we do not)
+  max_peak_gap_mw: 500                # our yearly peak against the one published by RTE
+
+models:
+  energy:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table

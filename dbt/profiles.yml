@@ -1,0 +1,10 @@
+energy:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('ENERGY_WAREHOUSE', '../data/warehouse/energy.duckdb') }}"
+      schema: main
+      threads: 4
+      settings:
+        timezone: UTC

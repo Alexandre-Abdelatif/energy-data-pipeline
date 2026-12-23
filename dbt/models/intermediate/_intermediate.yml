@@ -1,0 +1,14 @@
+version: 2
+
+models:
+  - name: int_current_versions
+    description: The version to use for each day.
+    columns:
+      - name: local_date
+        description: Day in French local time.
+        data_tests: [unique, not_null]
+      - name: batch_id
+        description: Version chosen for the day.
+        data_tests: [unique, not_null]
+      - name: nature
+        description: realtime, consolidated or definitive.

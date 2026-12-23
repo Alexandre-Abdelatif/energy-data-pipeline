@@ -1,0 +1,52 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Tables written by the Python ingestion. Source: RTE, eco2mix, through the ODRE open data
+      portal, Licence Ouverte v2.0 (Etalab).
+    schema: raw
+    tables:
+      - name: batches
+        description: One line per version of a day. A corrected day gets a new line.
+        columns:
+          - name: batch_id
+            description: Number of the version, always increasing.
+            data_tests: [unique, not_null]
+          - name: dataset
+            description: Identifier of the dataset on the portal.
+          - name: day
+            description: Day in French local time.
+          - name: nature
+            description: Real-time, consolidated or definitive data, in French as published.
+          - name: row_count
+            description: Rows received for the day.
+          - name: content_hash
+            description: SHA-256 of the rows, used to ignore a version that is already stored.
+          - name: loaded_at
+            description: Time of the load, UTC.
+
+      - name: eco2mix
+        description: >
+          Rows of every version, as text, one per quarter of an hour. Consolidated data only has
+          measured values at :00 and :30.
+        loaded_at_field: cast(date_heure as timestamptz)
+        config:
+          freshness:
+            warn_after: {count: 36, period: hour}
+            error_after: {count: 72, period: hour}
+            filter: consommation is not null
+        columns:
+          - name: batch_id
+            description: Version the row belongs to.
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('raw', 'batches')
+                    field: batch_id
+
+      - name: rte_monthly_balance
+        description: Monthly production, pumping, exchanges and gross consumption published by RTE.
+      - name: rte_yearly_peak
+        description: Highest gross consumption of each year, published by RTE.

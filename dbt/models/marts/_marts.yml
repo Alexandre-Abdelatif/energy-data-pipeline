@@ -1,0 +1,260 @@
+version: 2
+
+models:
+  - name: fct_half_hourly
+    description: >
+      One row per half-hour that really existed, with the best version of the data. Powers are
+      averages in MW. Incremental, a day is rebuilt when its best version changes.
+    columns:
+      - name: start_utc
+        description: Start of the half-hour, UTC. Unique.
+        data_tests: [unique, not_null]
+      - name: start_local
+        description: Start of the half-hour, French time. Appears twice at 02:00 and 02:30 in October.
+      - name: local_date
+        description: Day in French local time.
+        data_tests: [not_null]
+      - name: batch_id
+        description: Version of the day in the raw layer.
+        data_tests: [not_null]
+      - name: nature
+        description: realtime, consolidated or definitive.
+      - name: status
+        description: >
+          published, interpolated (the hour the source leaves out in October) or missing.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [published, interpolated, missing]
+      - name: consumption_mw
+        description: Consumption in mainland France without Corsica.
+      - name: forecast_day_ahead_mw
+        description: Consumption forecast made the day before by RTE.
+      - name: nuclear_mw
+        description: Nuclear production.
+      - name: gas_mw
+        description: Production from gas.
+      - name: coal_mw
+        description: Production from coal.
+      - name: oil_mw
+        description: Production from oil.
+      - name: hydro_mw
+        description: Hydro production, pumped storage included.
+      - name: pumping_mw
+        description: Electricity used by pumped-storage plants, zero or negative.
+      - name: wind_mw
+        description: Wind production, on land and at sea.
+      - name: solar_mw
+        description: Solar production.
+      - name: bioenergy_mw
+        description: Production from waste, biomass and biogas.
+      - name: net_import_mw
+        description: Physical exchanges with all neighbours, positive when France imports.
+      - name: trade_great_britain_mw
+        description: Commercial exchanges with Great Britain, positive when France imports.
+      - name: trade_spain_mw
+        description: Commercial exchanges with Spain, positive when France imports.
+      - name: trade_italy_mw
+        description: Commercial exchanges with Italy, positive when France imports.
+      - name: trade_switzerland_mw
+        description: Commercial exchanges with Switzerland, positive when France imports.
+      - name: trade_germany_belgium_mw
+        description: Commercial exchanges with Germany and Belgium, positive when France imports.
+      - name: co2_g_per_kwh
+        description: Estimated emissions of the production in France, in grams per kWh.
+      - name: production_mw
+        description: Sum of the productions.
+      - name: remaining_demand_mw
+        description: >
+          Consumption minus nuclear, wind and solar. What hydro, thermal plants and imports must
+          still cover.
+      - name: is_importing
+        description: True when the net physical exchanges are an import.
+
+  - name: fct_daily
+    description: One row per day, in GWh.
+    columns:
+      - name: local_date
+        description: Day in French local time.
+        data_tests: [unique, not_null]
+      - name: nature
+        description: realtime, consolidated or definitive.
+      - name: hours_in_day
+        description: 24, or 23 in March and 25 in October.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [23, 24, 25]
+                quote: false
+      - name: missing_half_hours
+        description: Half-hours without data. The energies of the day do not include them.
+      - name: interpolated_half_hours
+        description: Two in October, zero otherwise.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 2]
+                quote: false
+      - name: consumption_gwh
+        description: Consumption.
+        data_tests: [not_null]
+      - name: production_gwh
+        description: Total production.
+      - name: nuclear_gwh
+        description: Nuclear production.
+      - name: wind_gwh
+        description: Wind production.
+      - name: solar_gwh
+        description: Solar production.
+      - name: hydro_gwh
+        description: Hydro production.
+      - name: gas_gwh
+        description: Production from gas.
+      - name: coal_oil_gwh
+        description: Production from coal and oil.
+      - name: bioenergy_gwh
+        description: Production from waste, biomass and biogas.
+      - name: pumping_gwh
+        description: Electricity used by pumped-storage plants, negative.
+      - name: net_import_gwh
+        description: Physical exchanges, positive when France imports over the day.
+      - name: hours_importing
+        description: Hours with net imports.
+      - name: peak_consumption_mw
+        description: Highest half-hour of the day.
+      - name: avg_nuclear_mw
+        description: Average nuclear output.
+      - name: avg_remaining_demand_mw
+        description: Average remaining demand.
+
+  - name: fct_day_versions
+    description: >
+      History of the corrections. One row per version of a day, with the change against the
+      version it replaced.
+    columns:
+      - name: batch_id
+        description: Number of the version.
+        data_tests: [unique, not_null]
+      - name: local_date
+        description: Day in French local time.
+      - name: nature
+        description: Nature of this version.
+      - name: loaded_at
+        description: Time of the load, UTC.
+      - name: avg_consumption_mw
+        description: Average consumption of the day in this version.
+      - name: avg_nuclear_mw
+        description: Average nuclear output of the day in this version.
+      - name: avg_net_import_mw
+        description: Average net import of the day in this version.
+      - name: previous_nature
+        description: Nature of the version it replaced, empty for the first one.
+      - name: consumption_change_mw
+        description: Change of the average consumption.
+      - name: nuclear_change_mw
+        description: Change of the average nuclear output.
+      - name: net_import_change_mw
+        description: Change of the average net import.
+
+  - name: mart_yearly_summary
+    description: When does France import? One row per year.
+    columns:
+      - name: year
+        description: Calendar year. The current one is incomplete.
+        data_tests: [unique, not_null]
+      - name: days
+        description: Days loaded.
+      - name: hours_importing
+        description: Hours with net imports.
+      - name: pct_hours_importing
+        description: Same, in percent of the hours of the year.
+        data_tests:
+          - between: {arguments: {min_value: 0, max_value: 100}}
+      - name: net_import_twh
+        description: Net exchanges, negative when France exports over the year.
+      - name: consumption_twh
+        description: Consumption.
+      - name: nuclear_twh
+        description: Nuclear production.
+      - name: avg_nuclear_mw
+        description: Average nuclear output.
+      - name: avg_wind_solar_mw
+        description: Average wind and solar output.
+      - name: avg_consumption_mw
+        description: Average consumption.
+      - name: peak_consumption_mw
+        description: Highest half-hour.
+
+  - name: mart_import_by_remaining_demand
+    description: >
+      Why does France import? Share of the hours with net imports by band of remaining demand
+      (consumption minus nuclear, wind and solar) and by period.
+    columns:
+      - name: period
+        description: 2012-2021, 2022-2023 or since 2024.
+      - name: band_from_gw
+        description: Lower limit of the band.
+      - name: hours
+        description: Hours in the band.
+      - name: hours_importing
+        description: Hours of the band with net imports.
+      - name: pct_hours_importing
+        description: Same, in percent.
+        data_tests:
+          - between: {arguments: {min_value: 0, max_value: 100}}
+      - name: avg_net_import_mw
+        description: Average net import, negative for an export.
+
+  - name: mart_import_calendar
+    description: Hours with net imports by year, month and hour of the day.
+    columns:
+      - name: year
+        description: Calendar year.
+      - name: month
+        description: Month, 1 to 12.
+      - name: local_hour
+        description: Hour of the day, French time.
+      - name: hours
+        description: Hours observed.
+      - name: hours_importing
+        description: Hours with net imports.
+      - name: hours_importing_tight
+        description: Hours with net imports and a remaining demand above var tight_from_gw.
+      - name: import_gwh
+        description: Energy of these imports.
+
+  - name: mart_monthly_reconciliation
+    description: Our monthly totals next to the balance published by RTE. Full months only.
+    columns:
+      - name: month_start
+        description: First day of the month.
+        data_tests: [unique, not_null]
+      - name: missing_half_hours
+        description: Half-hours without data in the month.
+      - name: consumption_gwh
+        description: Our consumption.
+      - name: rte_consumption_gwh
+        description: Gross consumption published by RTE.
+      - name: consumption_gap_pct
+        description: RTE minus us, in percent of RTE.
+      - name: net_import_gwh
+        description: Our net imports.
+      - name: rte_net_import_gwh
+        description: Net imports published by RTE.
+      - name: net_import_gap_gwh
+        description: Us minus RTE.
+
+  - name: mart_yearly_peak_check
+    description: Our yearly peak of consumption next to the one published by RTE. Full years only.
+    columns:
+      - name: year
+        description: Calendar year.
+        data_tests: [unique, not_null]
+      - name: peak_mw
+        description: Our highest half-hour.
+      - name: peak_start_local
+        description: Its start, French time.
+      - name: rte_peak_mw
+        description: Peak published by RTE, Corsica included.
+      - name: rte_peak_date
+        description: Day of the peak published by RTE.

@@ -1,0 +1,63 @@
+name: tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt -e .
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest
+      - name: Run the pipeline on the sample files, without Airflow
+        env:
+          ENERGY_SAMPLE_DIR: data/sample
+          ENERGY_WAREHOUSE: data/warehouse/sample.duckdb
+        run: |
+          python -m energy_pipeline backfill --start 2025-03-01 --end 2025-03-31
+          python -m energy_pipeline backfill --start 2025-10-01 --end 2025-10-31
+          python -m energy_pipeline reference
+          python -m energy_pipeline build
+
+  airflow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      AIRFLOW_VERSION: "3.4.1"
+      AIRFLOW_HOME: ${{ github.workspace }}/airflow_home
+      AIRFLOW__CORE__DAGS_FOLDER: ${{ github.workspace }}/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      ENERGY_PYTHON: ${{ github.workspace }}/.venv/bin/python
+      ENERGY_DAG_START: "2025-10-01"  # the sample files are older than the default start
+      ENERGY_SAMPLE_DIR: data/sample
+      ENERGY_WAREHOUSE: data/warehouse/airflow.duckdb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the project in its own environment
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r requirements.txt -e .
+      - name: Install Airflow with its official constraints
+        run: |
+          pip install "apache-airflow==${AIRFLOW_VERSION}" pytest \
+            --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-${AIRFLOW_VERSION}/constraints-3.12.txt"
+      - run: airflow db migrate
+      - name: Import and check the DAG
+        run: python -m pytest tests_airflow
+      - name: Execute the DAG for the day of 25 hours
+        run: airflow dags test energy_daily 2025-10-27
+      - name: Execute it again, the result must not change
+        run: airflow dags test energy_daily 2025-10-27
+      - name: Execute it where real-time data follows consolidated data
+        run: airflow dags test energy_daily 2026-11-03
+      - run: .venv/bin/python tests_airflow/check_result.py

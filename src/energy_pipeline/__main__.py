@@ -5,6 +5,7 @@ import logging
 import sys
 from datetime import date, datetime, timedelta
 
+import duckdb
 from requests import RequestException
 
 from energy_pipeline import ingest, warehouse
@@ -24,6 +25,7 @@ EXPECTED_ERRORS = (
     ingest.MissingDaysError,
     ValueError,
     RequestException,
+    duckdb.IOException,  # warehouse open in another program, or not a DuckDB file
 )
 
 
